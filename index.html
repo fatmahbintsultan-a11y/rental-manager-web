@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rental Manager</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 0; background: #f4f1fa; }
+  header { background: #6750a4; color: #fff; padding: 14px; font-size: 18px; }
+  main { padding: 12px; max-width: 600px; margin: auto; }
+  input, button { width: 100%; padding: 10px; margin: 4px 0; font-size: 16px; box-sizing: border-box; }
+  button { background: #6750a4; color: #fff; border: 0; border-radius: 8px; }
+  button.del { background: #b3261e; }
+  .item { background: #fff; padding: 10px; margin: 8px 0; border-radius: 8px; cursor: pointer; }
+</style>
+</head>
+<body>
+<header>Rental Manager</header>
+<main>
+  <div id="list"></div>
+  <h3 id="formTitle">Add Rental</h3>
+  <input id="tenant" placeholder="Tenant name">
+  <input id="property" placeholder="Property">
+  <input id="amount" type="number" step="0.01" placeholder="Rent amount">
+  <input id="due" type="date">
+  <button id="save">Save</button>
+  <button id="delete" class="del" style="display:none">Delete</button>
+  <button id="cancel" style="display:none">Cancel</button>
+</main>
+<script>
+let rentals = [];
+try { rentals = JSON.parse(localStorage.getItem("rentals")) || []; } catch (e) {}
+let editingId = null;
+const $ = id => document.getElementById(id);
+
+function persist() { localStorage.setItem("rentals", JSON.stringify(rentals)); }
+
+function render() {
+  $("list").innerHTML = "";
+  rentals.forEach(r => {
+    const d = document.createElement("div");
+    d.className = "item";
+    d.textContent = r.tenant + " - " + r.property + " | " +
+      Number(r.amount).toFixed(2) + " | " + r.due;
+    d.onclick = () => edit(r.id);
+    $("list").appendChild(d);
+  });
+}
+
+function edit(id) {
+  const r = rentals.find(x => x.id === id);
+  editingId = id;
+  $("tenant").value = r.tenant;
+  $("property").value = r.property;
+  $("amount").value = r.amount;
+  $("due").value = r.due;
+  $("formTitle").textContent = "Edit Rental";
+  $("delete").style.display = "block";
+  $("cancel").style.display = "block";
+}
+
+function reset() {
+  editingId = null;
+  ["tenant", "property", "amount", "due"].forEach(i => $(i).value = "");
+  $("formTitle").textContent = "Add Rental";
+  $("delete").style.display = "none";
+  $("cancel").style.display = "none";
+}
+
+$("save").onclick = () => {
+  const t = $("tenant").value.trim(), p = $("property").value.trim();
+  const a = parseFloat($("amount").value), d = $("due").value;
+  if (!t || !p || isNaN(a) || !d) { alert("Fill all fields correctly"); return; }
+  if (editingId === null) {
+    rentals.push({ id: Date.now(), tenant: t, property: p, amount: a, due: d });
+  } else {
+    const r = rentals.find(x => x.id === editingId);
+    Object.assign(r, { tenant: t, property: p, amount: a, due: d });
+  }
+  persist(); render(); reset();
+};
+
+$("delete").onclick = () => {
+  rentals = rentals.filter(x => x.id !== editingId);
+  persist(); render(); reset();
+};
+$("cancel").onclick = reset;
+
+render();
+</script>
+</body>
+</html>
